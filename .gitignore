@@ -43,3 +43,6 @@ pnpm-debug.log*
 /runs391.json
 /runs391b.json
 /suites.json
+
+# Capturas y logs de Playwright MCP
+.playwright-mcp/
