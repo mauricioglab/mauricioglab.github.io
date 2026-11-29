@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "spa-depot-dev",
+      "name": "web-mauricio-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:personal"],
       "port": 4321
     },
     {
-      "name": "spa-depot-dev-company",
+      "name": "web-mauricio-dev-company",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:company"],
       "port": 4322
