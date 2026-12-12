@@ -1,28 +1,28 @@
 [
   {
     "slot": "mosaico-1",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/audiencia-cervantes.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/audiencia-cervantes.jpg",
     "alt": "Auditorio del Instituto Cervantes con estudiantes y docentes",
     "caption": "",
     "alt_en": "Instituto Cervantes auditorium with students and teachers"
   },
   {
     "slot": "mosaico-2",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/charla-webcoding.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/charla-webcoding.jpg",
     "alt": "Charla sobre webcoding en un escenario con proyección",
     "caption": "",
     "alt_en": "Webcoding talk on a stage with a projection"
   },
   {
     "slot": "mosaico-3",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/entrega-certificados.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/entrega-certificados.jpg",
     "alt": "Entrega de certificados en un acto institucional",
     "caption": "",
     "alt_en": "Certificate ceremony at an institutional event"
   },
   {
     "slot": "trayectoria-1",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/jornada-carreras.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/jornada-carreras.jpg",
     "alt": "Entrega de un certificado en la Jornada de Carreras del Instituto Cervantes",
     "caption": "Jornada de Carreras · Instituto Cervantes · fecha por confirmar",
     "caption_en": "Careers Day · Instituto Cervantes · date to be confirmed",
@@ -30,7 +30,7 @@
   },
   {
     "slot": "trayectoria-2",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/charla-aula.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/charla-aula.jpg",
     "alt": "Charla frente a estudiantes en un aula",
     "caption": "Charla con estudiantes · institución y fecha por confirmar",
     "caption_en": "Talk with students · institution and date to be confirmed",
@@ -38,7 +38,7 @@
   },
   {
     "slot": "trayectoria-3",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/charla-auditorio.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/charla-auditorio.jpg",
     "alt": "Charla con proyección frente a estudiantes",
     "caption": "Charla con estudiantes · institución y fecha por confirmar",
     "caption_en": "Talk with students · institution and date to be confirmed",
@@ -46,7 +46,7 @@
   },
   {
     "slot": "trayectoria-4",
-    "image_url": "https://api.velocitylab.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/globant.jpg",
+    "image_url": "https://api.faseuno.com.ar/storage/v1/object/public/blog-images/mauricio/galeria/globant.jpg",
     "alt": "Frente a la sede de Globant",
     "caption": "Globant · tema y fecha por confirmar",
     "caption_en": "Globant · topic and date to be confirmed",
