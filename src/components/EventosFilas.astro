@@ -2,12 +2,28 @@
 // Lista de eventos en cajas horizontales apiladas (solo portal de Mauricio).
 // Cada fila sale de `eventos` (getEventos(), tabla disertaciones): cualquier evento cargado
 // en el admin aparece acá, sea Conferencia, Taller, Moderador u otra categoría.
-import { cardPhotos, formatEventDate, photoOf, type Evento } from '../utils/eventos';
+import { formatEventDate, isSlide, type Evento } from '../utils/eventos';
 
 interface Props { eventos: Evento[] }
 const { eventos } = Astro.props;
 const orden = [...eventos].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
-const fotoDe = (e: Evento) => cardPhotos(e)[0] || photoOf(e) || '';
+// Fotos reales del evento (elección del admin o galería). La portada y el certificado se suman como piezas.
+const fotosDe = (e: Evento) => {
+  const fotos = (e.displayPhotos.length ? e.displayPhotos : e.gallery)
+    .concat(e.mainPhoto ? [e.mainPhoto] : [])
+    .filter((u) => !!u && !isSlide(e, u));
+  return [...new Set(fotos)];
+};
+const fotoPrincipalDe = (e: Evento) => fotosDe(e)[0] || e.cover || e.slides[0] || '';
+// Portada (cover_url) y certificado tienen su lugar propio en el mosaico; si ya son la foto principal, no se repiten.
+const portadaDe = (e: Evento) => {
+  const cover = e.cover || '';
+  return cover && cover !== fotoPrincipalDe(e) && !fotosDe(e).includes(cover) ? cover : '';
+};
+const certificadoDe = (e: Evento) => {
+  const cert = e.certificate || '';
+  return cert && cert !== fotoPrincipalDe(e) && !fotosDe(e).includes(cert) ? cert : '';
+};
 const ganchoDe = (e: Evento) => e.bullets.find((b) => !!b) || e.description?.trim() || '';
 const hrefContacto = '/es/contacto/';
 const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undefined);
@@ -21,21 +37,60 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
       <>
         <ol class="pt-ev-lista" aria-label="Lista de eventos">
           {orden.map((e, i) => {
-            const foto = fotoDe(e);
+            const fotos = fotosDe(e);
+            const foto = fotoPrincipalDe(e);
+            const portada = portadaDe(e);
+            const certificado = certificadoDe(e);
             const gancho = ganchoDe(e);
             const dialogId = `pt-ev-dlg-${e.id}`;
+            // Mosaico: foto principal, fotos extra, portada y certificado (hasta 4 piezas visibles).
+            const piezas = [
+              ...(foto ? [{ src: foto, etiqueta: '', alt: e.title }] : []),
+              ...fotos.slice(1).map((f) => ({ src: f, etiqueta: '', alt: '' })),
+              ...(portada ? [{ src: portada, etiqueta: 'Portada', alt: '' }] : []),
+              ...(certificado ? [{ src: certificado, etiqueta: 'Certificado', alt: '' }] : []),
+            ];
+            const visibles = piezas.slice(0, 4);
+            const resto = piezas.length - visibles.length;
             return (
               <li class="pt-ev-item">
                 <article class="pt-ev-fila">
                   <span class="pt-ev-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  {foto ? (
-                    <figure class="pt-ev-thumb">
-                      <img src={foto} width="800" height="800" alt={e.title} loading="lazy" decoding="async" />
-                    </figure>
-                  ) : (
-                    <figure class="pt-ev-thumb pt-ev-thumb--ph" role="img" aria-label={e.categories[0] || e.title}>
+                  {visibles.length === 0 ? (
+                    <figure class="pt-ev-empty" role="img" aria-label={e.categories[0] || e.title}>
                       <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
                     </figure>
+                  ) : (
+                    <div class:list={['pt-ev-mosaico', `pt-ev-mosaico--n${visibles.length}`]} role="group" aria-label={`Fotos y documentos de ${e.title}`}>
+                      {visibles.map((pieza, j) => {
+                        const hayMas = resto > 0 && j === visibles.length - 1;
+                        const esDocumento = !!pieza.etiqueta && !hayMas;
+                        const etiqueta = hayMas ? `+${resto}` : pieza.etiqueta;
+                        return esDocumento ? (
+                          <a
+                            class="pt-ev-tile"
+                            href={pieza.src}
+                            target="_blank"
+                            rel="noopener"
+                            aria-label={pieza.etiqueta === 'Portada' ? `Ver la portada de ${e.title} en tamaño completo` : `Ver el certificado de ${e.title} en tamaño completo`}
+                          >
+                            <img src={pieza.src} alt={pieza.alt} loading="lazy" decoding="async" />
+                            <span class="pt-ev-tile-tag">{etiqueta}</span>
+                          </a>
+                        ) : (
+                          <button
+                            class="pt-ev-tile"
+                            type="button"
+                            data-ev-open={dialogId}
+                            aria-haspopup="dialog"
+                            aria-label={hayMas ? `Ver todas las fotos y la ficha de ${e.title}` : `Ver fotos y ficha de ${e.title}`}
+                          >
+                            <img src={pieza.src} alt={pieza.alt} loading="lazy" decoding="async" />
+                            {etiqueta && <span class:list={['pt-ev-tile-tag', { 'pt-ev-tile-tag--mas': hayMas }]}>{etiqueta}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                   <div class="pt-ev-info">
                     <p class="pt-ev-meta">
@@ -60,7 +115,10 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
         </ol>
 
         {orden.map((e) => {
-          const foto = fotoDe(e);
+          const fotos = fotosDe(e);
+          const foto = fotoPrincipalDe(e);
+          const portada = portadaDe(e);
+          const certificado = certificadoDe(e);
           const dialogId = `pt-ev-dlg-${e.id}`;
           return (
             <dialog class="pt-ev-dialog" id={dialogId} aria-labelledby={`${dialogId}-title`}>
@@ -74,13 +132,38 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                 </p>
                 <h2 id={`${dialogId}-title`}>{e.title}</h2>
                 <div class="pt-ev-dialog-grid">
-                  {foto ? (
-                    <img src={foto} width="800" height="800" alt="" loading="lazy" />
-                  ) : (
-                    <div class="pt-ev-dialog-ph" role="img" aria-label={e.categories[0] || e.title}>
-                      <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
-                    </div>
-                  )}
+                  <div class="pt-ev-dialog-media">
+                    {foto ? (
+                      <img src={foto} width="800" height="800" alt="" loading="lazy" />
+                    ) : (
+                      <div class="pt-ev-dialog-ph" role="img" aria-label={e.categories[0] || e.title}>
+                        <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
+                      </div>
+                    )}
+                    {fotos.length > 1 && (
+                      <div class="pt-ev-dialog-minis" role="group" aria-label="Más fotos del evento">
+                        {fotos.slice(1).map((f) => (
+                          <img src={f} width="800" height="800" alt="" loading="lazy" decoding="async" />
+                        ))}
+                      </div>
+                    )}
+                    {(portada || certificado) && (
+                      <div class="pt-ev-dialog-assets">
+                        {portada && (
+                          <a class="pt-ev-asset" href={portada} target="_blank" rel="noopener" aria-label={`Ver la portada de ${e.title} en tamaño completo`}>
+                            <img src={portada} alt="" loading="lazy" decoding="async" />
+                            <span>Portada</span>
+                          </a>
+                        )}
+                        {certificado && (
+                          <a class="pt-ev-asset" href={certificado} target="_blank" rel="noopener" aria-label={`Ver el certificado de ${e.title} en tamaño completo`}>
+                            <img src={certificado} alt="" loading="lazy" decoding="async" />
+                            <span>Certificado</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <div>
                     {e.description && <p class="pt-ev-dialog-lead">{e.description}</p>}
                     {e.bullets.length > 0 && (
