@@ -1,6 +1,6 @@
 ---
 import BaseTailwind from '@layouts/BaseTailwind.astro';
-import EventosList from '@components/EventosList.astro';
+import EventosFilas from '@components/EventosFilas.astro';
 import { getEventos } from '@utils/eventos';
 import { c } from '@utils/content';
 
@@ -20,6 +20,6 @@ const intro = await c('eventos', 'intro');
   <div class="pt">
     <h1 class="pt-page-title">{pageTitle}</h1>
     <div class="pt-contact-intro"><p>{intro}</p></div>
-    <EventosList eventos={eventos} />
+    <EventosFilas eventos={eventos} />
   </div>
 </BaseTailwind>

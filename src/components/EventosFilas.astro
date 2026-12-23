@@ -1,0 +1,140 @@
+---
+// Lista de eventos en cajas horizontales apiladas (solo portal de Mauricio).
+// Cada fila sale de `eventos` (getEventos(), tabla disertaciones): cualquier evento cargado
+// en el admin aparece acá, sea Conferencia, Taller, Moderador u otra categoría.
+import { cardPhotos, formatEventDate, photoOf, type Evento } from '../utils/eventos';
+
+interface Props { eventos: Evento[] }
+const { eventos } = Astro.props;
+const orden = [...eventos].sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
+const fotoDe = (e: Evento) => cardPhotos(e)[0] || photoOf(e) || '';
+const ganchoDe = (e: Evento) => e.bullets.find((b) => !!b) || e.description?.trim() || '';
+const hrefContacto = '/es/contacto/';
+const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undefined);
+---
+
+<div class="pt-ev" data-pt-eventos>
+  <div class="pt-ev-wrap">
+    {orden.length === 0 ? (
+      <p class="pt-sample">Todavía no hay eventos publicados.</p>
+    ) : (
+      <>
+        <ol class="pt-ev-lista" aria-label="Lista de eventos">
+          {orden.map((e, i) => {
+            const foto = fotoDe(e);
+            const gancho = ganchoDe(e);
+            const dialogId = `pt-ev-dlg-${e.id}`;
+            return (
+              <li class="pt-ev-item">
+                <article class="pt-ev-fila">
+                  <span class="pt-ev-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  {foto ? (
+                    <figure class="pt-ev-thumb">
+                      <img src={foto} width="800" height="800" alt={e.title} loading="lazy" decoding="async" />
+                    </figure>
+                  ) : (
+                    <figure class="pt-ev-thumb pt-ev-thumb--ph" role="img" aria-label={e.categories[0] || e.title}>
+                      <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
+                    </figure>
+                  )}
+                  <div class="pt-ev-info">
+                    <p class="pt-ev-meta">
+                      {e.place && <><span>{e.place}</span><span class="pt-ev-dot" aria-hidden="true">·</span></>}
+                      <time datetime={isoDe(e)}>{formatEventDate(e.date)}</time>
+                    </p>
+                    <h3 class="pt-ev-name">{e.title}</h3>
+                    {gancho && <p class="pt-ev-hook">{gancho}</p>}
+                    {e.categories.length > 0 && (
+                      <p class="pt-ev-tags">
+                        {e.categories.slice(0, 3).map((cat, j) => (
+                          <span class:list={['pt-ev-tag', { 'pt-ev-tag--cat': j === 0 }]}>{cat}</span>
+                        ))}
+                      </p>
+                    )}
+                    <button class="pt-ev-open" type="button" data-ev-open={dialogId} aria-haspopup="dialog" aria-label={`Conocé el evento: ${e.title}`}>Conocé el evento</button>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+
+        {orden.map((e) => {
+          const foto = fotoDe(e);
+          const dialogId = `pt-ev-dlg-${e.id}`;
+          return (
+            <dialog class="pt-ev-dialog" id={dialogId} aria-labelledby={`${dialogId}-title`}>
+              <div class="pt-ev-dialog-inner">
+                <button class="pt-ev-dialog-close" type="button" data-ev-close aria-label="Cerrar">&times;</button>
+                <p class="pt-ev-dialog-kicker">
+                  {e.categories.join(' · ')}
+                  {e.place && <><span class="pt-ev-dot" aria-hidden="true">·</span>{e.place}</>}
+                  <span class="pt-ev-dot" aria-hidden="true">·</span>
+                  <time datetime={isoDe(e)}>{formatEventDate(e.date)}</time>
+                </p>
+                <h2 id={`${dialogId}-title`}>{e.title}</h2>
+                <div class="pt-ev-dialog-grid">
+                  {foto ? (
+                    <img src={foto} width="800" height="800" alt="" loading="lazy" />
+                  ) : (
+                    <div class="pt-ev-dialog-ph" role="img" aria-label={e.categories[0] || e.title}>
+                      <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
+                    </div>
+                  )}
+                  <div>
+                    {e.description && <p class="pt-ev-dialog-lead">{e.description}</p>}
+                    {e.bullets.length > 0 && (
+                      <>
+                        <h3>En detalle</h3>
+                        <ul class="pt-ev-dialog-bullets">
+                          {e.bullets.map((b) => <li>{b}</li>)}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div class="pt-ev-dialog-foot">
+                  <p>¿Te interesa esta propuesta para tu evento?</p>
+                  <a class="pt-ev-dialog-link" href={hrefContacto}>Escribime</a>
+                </div>
+              </div>
+            </dialog>
+          );
+        })}
+      </>
+    )}
+
+    <aside class="pt-ev-medida" aria-label="Conferencia a medida">
+      <p class="pt-ev-meta">A la medida</p>
+      <h3 class="pt-ev-name">La conferencia que todavía no existe</h3>
+      <p class="pt-ev-hook">¿No aparece el tema que buscás? Se construye para tu organización o evento, y se estrena contigo.</p>
+      <a class="pt-ev-open" href={hrefContacto}>Cuéntame qué necesitás</a>
+    </aside>
+  </div>
+
+  <section class="pt-ev-cierre" aria-labelledby="pt-ev-cierre-title">
+    <div class="pt-ev-cierre-inner">
+      <p class="pt-ev-cierre-kicker">Hablemos</p>
+      <h2 class="pt-ev-cierre-title" id="pt-ev-cierre-title">¿Charlamos de tu evento?</h2>
+      <p class="pt-ev-cierre-text">Si querés llevar alguna de estas propuestas a tu equipo, institución o jornada, contame el tema, el público y la fecha. Vemos juntos cómo adaptarla a tu escenario.</p>
+      <a class="pt-button" href={hrefContacto}>Hablemos de tu evento</a>
+    </div>
+  </section>
+</div>
+
+<script>
+  (() => {
+    const root = document.querySelector<HTMLElement>('[data-pt-eventos]');
+    if (!root) return;
+    root.querySelectorAll<HTMLButtonElement>('[data-ev-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dlg = document.getElementById(btn.dataset.evOpen || '') as HTMLDialogElement | null;
+        if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+      });
+    });
+    root.querySelectorAll<HTMLDialogElement>('dialog.pt-ev-dialog').forEach((dlg) => {
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      dlg.querySelectorAll<HTMLButtonElement>('[data-ev-close]').forEach((btn) => btn.addEventListener('click', () => dlg.close()));
+    });
+  })();
+</script>

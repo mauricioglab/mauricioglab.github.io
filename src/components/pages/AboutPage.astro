@@ -3,6 +3,7 @@
 import { Image } from 'astro:assets';
 import BaseTailwind from '../../layouts/BaseTailwind.astro';
 import SocialLinks from '../shared/SocialLinks.astro';
+import BioLengths from '../BioLengths.astro';
 import { c, md } from '../../utils/content';
 import { getGallery } from '../../utils/portal-data';
 import oficina from '../../assets/mauricio/retrato-oficina.png';
@@ -19,6 +20,8 @@ const t = (k: string) => c('sobre-mi', k, lang);
 const pageTitle = await t('page_title');
 const subtitle = await t('subtitle');
 const bio = await Promise.all([1, 2, 3, 4].map((n) => t(`bio_p${n}`)));
+const [bioMedia, bioCorta] = await Promise.all([t('bio_media'), t('bio_corta')]);
+const paragraphs = (text: string) => text.trim().split(/\n\s*\n/).filter(Boolean).map(md);
 const bioLinks = await t('bio_links');
 const contactButton = await t('contact_button');
 ---
@@ -39,8 +42,8 @@ const contactButton = await t('contact_button');
       </div>
       <div class="pt-about-bio">
         <h2 id="profesion">{subtitle}</h2>
-        {bio.map((p) => <p set:html={md(p)} />)}
-        <p set:html={md(bioLinks)} />
+        <BioLengths lang={lang} full={bio.map(md)} medium={paragraphs(bioMedia)} short={paragraphs(bioCorta)} />
+        <p class="pt-bio-links" set:html={md(bioLinks)} />
         <nav class="pt-social pt-social-inline" aria-label={L('Redes sociales', 'Social networks')}><SocialLinks lang={lang} /></nav>
         <div class="pt-about-links">
           <a class="pt-button pt-button-cv" href={en ? '/en/contact/' : '/es/contacto/'}>{contactButton}</a>

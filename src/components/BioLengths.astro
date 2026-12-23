@@ -1,0 +1,146 @@
+---
+// Selector de extensión de la biografía (Completa / Media / Corta).
+// Archivo idéntico en los dos portales: recibe los párrafos ya pasados por md().
+// Los textos salen de site_content: bio_p1..bio_p4 (completa), bio_media y bio_corta.
+interface Props {
+  lang?: 'es' | 'en';
+  full: string[];
+  medium: string[];
+  short: string[];
+}
+const { lang = 'es', full, medium, short } = Astro.props;
+const en = lang === 'en';
+const versions = [
+  { key: 'completa', label: en ? 'Full' : 'Completa', paragraphs: full },
+  { key: 'media', label: en ? 'Medium' : 'Media', paragraphs: medium },
+  { key: 'corta', label: en ? 'Short' : 'Corta', paragraphs: short },
+];
+---
+
+<div class="pt-bio" data-pt-bio data-lang={lang}>
+  <div class="pt-bio-tabs" role="tablist" aria-label={en ? 'Biography length' : 'Extensión de la biografía'}>
+    {versions.map((v, i) => (
+      <button
+        class="pt-bio-tab"
+        type="button"
+        role="tab"
+        id={`pt-bio-tab-${v.key}`}
+        aria-selected={i === 0 ? 'true' : 'false'}
+        aria-controls={`pt-bio-panel-${v.key}`}
+        tabindex={i === 0 ? 0 : -1}
+      >{v.label}</button>
+    ))}
+  </div>
+
+  {versions.map((v, i) => (
+    <div
+      class="pt-bio-panel"
+      id={`pt-bio-panel-${v.key}`}
+      role="tabpanel"
+      aria-labelledby={`pt-bio-tab-${v.key}`}
+      tabindex="0"
+      hidden={i !== 0}
+    >
+      {v.paragraphs.map((p) => <p set:html={p} />)}
+    </div>
+  ))}
+
+  <div class="pt-bio-meta">
+    <p class="pt-bio-count" aria-live="polite"></p>
+    <button class="pt-bio-copy" type="button" aria-label={en ? 'Copy biography' : 'Copiar biografía'}>{en ? 'Copy' : 'Copiar'}</button>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const COUNT_EN = (w: number, s: number) => `${w} words · ${s} s read`;
+    const COUNT_ES = (w: number, s: number) => `${w} palabras · ${s} s de lectura`;
+    const countWords = (text: string) => text.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    const readSeconds = (words: number) => Math.max(5, Math.round((words / 145) * 60));
+
+    async function copyText(text: string): Promise<boolean> {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) { /* se intenta el camino viejo */ }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (_) { return false; }
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-pt-bio]').forEach((bio) => {
+      const en = bio.dataset.lang === 'en';
+      const tabs = Array.from(bio.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      if (!tabs.length) return;
+      const countEl = bio.querySelector<HTMLElement>('.pt-bio-count');
+      const copyBtn = bio.querySelector<HTMLButtonElement>('.pt-bio-copy');
+      const copyLabel = en ? 'Copy' : 'Copiar';
+      let resetTimer: number | undefined;
+
+      function activate(tab: HTMLButtonElement, focusTab = false) {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          const panel = document.getElementById(t.getAttribute('aria-controls') || '');
+          if (panel) panel.hidden = !on;
+        });
+        if (focusTab) tab.focus();
+        const panel = document.getElementById(tab.getAttribute('aria-controls') || '');
+        const words = countWords(panel ? (panel as HTMLElement).innerText.trim() : '');
+        const secs = readSeconds(words);
+        if (countEl) countEl.textContent = en ? COUNT_EN(words, secs) : COUNT_ES(words, secs);
+        if (copyBtn) {
+          copyBtn.textContent = copyLabel;
+          copyBtn.dataset.copied = 'false';
+          copyBtn.setAttribute('aria-label', (en ? 'Copy biography ' : 'Copiar biografía ') + tab.textContent!.trim().toLowerCase());
+        }
+      }
+
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => activate(tab));
+        tab.addEventListener('keydown', (e) => {
+          const last = tabs.length - 1;
+          let next: number | null = null;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = i === last ? 0 : i + 1;
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = i === 0 ? last : i - 1;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = last;
+          if (next !== null) {
+            e.preventDefault();
+            activate(tabs[next], true);
+          }
+        });
+      });
+
+      const selected = tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
+      activate(selected);
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+          const current = tabs.find((t) => t.getAttribute('aria-selected') === 'true') || tabs[0];
+          const panel = document.getElementById(current.getAttribute('aria-controls') || '');
+          const ok = await copyText(panel ? (panel as HTMLElement).innerText.trim() : '');
+          copyBtn.textContent = ok ? (en ? 'Copied' : 'Copiado') : (en ? 'Could not copy' : 'No se pudo copiar');
+          copyBtn.dataset.copied = String(ok);
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            copyBtn.textContent = copyLabel;
+            copyBtn.dataset.copied = 'false';
+          }, 1900);
+        });
+      }
+    });
+  })();
+</script>

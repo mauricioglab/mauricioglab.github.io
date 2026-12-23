@@ -10,7 +10,7 @@ export const RESOURCES: Resource[] = [
     listColumns: ['page', 'key', 'value'],
     fields: [
       { name: 'page', label: 'Página', type: 'select', options: PAGES, required: true },
-      { name: 'key', label: 'Clave', type: 'text', required: true, help: 'Ej.: banner_title, banner_button, quote, about_title.' },
+      { name: 'key', label: 'Clave', type: 'text', required: true, help: 'Ej.: banner_title, banner_button, quote, about_title. Biografía: bio_media y bio_corta (la completa son bio_p1 a bio_p4).' },
       { name: 'value', nameEn: 'value_en', label: 'Texto', type: 'textarea-i18n', required: true },
     ],
   },
