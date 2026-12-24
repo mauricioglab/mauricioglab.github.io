@@ -81,8 +81,6 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                       </div>
                       {piezas.length > 1 && (
                         <>
-                          <button class="pt-ev-slider-nav pt-ev-slider-prev" type="button" data-ev-slider-prev aria-label={`Imagen anterior de ${e.title}`}><span aria-hidden="true">←</span></button>
-                          <button class="pt-ev-slider-nav pt-ev-slider-next" type="button" data-ev-slider-next aria-label={`Imagen siguiente de ${e.title}`}><span aria-hidden="true">→</span></button>
                           <div class="pt-ev-slider-dots" role="group" aria-label="Elegir imagen">
                             {piezas.map((_, j) => (
                               <button class="pt-ev-slider-dot" type="button" data-ev-slider-dot aria-label={`Ver imagen ${j + 1} de ${piezas.length}`} aria-current={j === 0 ? 'true' : 'false'}></button>
@@ -214,8 +212,6 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
         else track.scrollLeft = left;
         pinta(destino);
       };
-      slider.querySelector<HTMLButtonElement>('[data-ev-slider-prev]')?.addEventListener('click', () => irA(actual - 1));
-      slider.querySelector<HTMLButtonElement>('[data-ev-slider-next]')?.addEventListener('click', () => irA(actual + 1));
       dots.forEach((dot, j) => dot.addEventListener('click', () => irA(j)));
       let raf = 0;
       track.addEventListener('scroll', () => {
