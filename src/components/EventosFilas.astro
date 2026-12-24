@@ -16,7 +16,7 @@ const fotosDe = (e: Evento) => {
   return [...new Set(fotos)];
 };
 const fotoPrincipalDe = (e: Evento) => fotosDe(e)[0] || e.cover || e.slides[0] || '';
-// Portada (cover_url) y certificado tienen su lugar propio en el mosaico; si ya son la foto principal, no se repiten.
+// Portada (cover_url) y certificado tienen su lugar propio en el slider; si ya son la foto principal, no se repiten.
 const portadaDe = (e: Evento) => {
   const cover = e.cover || '';
   return cover && cover !== fotoPrincipalDe(e) && !fotosDe(e).includes(cover) ? cover : '';
@@ -24,6 +24,19 @@ const portadaDe = (e: Evento) => {
 const certificadoDe = (e: Evento) => {
   const cert = e.certificate || '';
   return cert && cert !== fotoPrincipalDe(e) && !fotosDe(e).includes(cert) ? cert : '';
+};
+// Todas las piezas del evento: foto principal, fotos extra, portada y certificado.
+const piezasDe = (e: Evento) => {
+  const foto = fotoPrincipalDe(e);
+  const fotos = fotosDe(e);
+  const portada = portadaDe(e);
+  const certificado = certificadoDe(e);
+  return [
+    ...(foto ? [{ src: foto, etiqueta: '', alt: e.title }] : []),
+    ...fotos.slice(1).map((f) => ({ src: f, etiqueta: '', alt: '' })),
+    ...(portada ? [{ src: portada, etiqueta: 'Portada', alt: '' }] : []),
+    ...(certificado ? [{ src: certificado, etiqueta: 'Certificado', alt: '' }] : []),
+  ];
 };
 const ganchoDe = (e: Evento) => e.bullets.find((b) => !!b) || e.description?.trim() || '';
 const hrefContacto = '/es/contacto/';
@@ -38,59 +51,46 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
       <>
         <ol class="pt-ev-lista" aria-label="Lista de eventos">
           {orden.map((e, i) => {
-            const fotos = fotosDe(e);
-            const foto = fotoPrincipalDe(e);
-            const portada = portadaDe(e);
-            const certificado = certificadoDe(e);
+            const piezas = piezasDe(e);
             const gancho = ganchoDe(e);
             const dialogId = `pt-ev-dlg-${e.id}`;
-            // Mosaico: foto principal, fotos extra, portada y certificado (hasta 4 piezas visibles).
-            const piezas = [
-              ...(foto ? [{ src: foto, etiqueta: '', alt: e.title }] : []),
-              ...fotos.slice(1).map((f) => ({ src: f, etiqueta: '', alt: '' })),
-              ...(portada ? [{ src: portada, etiqueta: 'Portada', alt: '' }] : []),
-              ...(certificado ? [{ src: certificado, etiqueta: 'Certificado', alt: '' }] : []),
-            ];
-            const visibles = piezas.slice(0, 4);
-            const resto = piezas.length - visibles.length;
             return (
               <li class="pt-ev-item">
                 <article class="pt-ev-fila">
                   <span class="pt-ev-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  {visibles.length === 0 ? (
+                  {piezas.length === 0 ? (
                     <figure class="pt-ev-empty" role="img" aria-label={e.categories[0] || e.title}>
                       <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
                     </figure>
                   ) : (
-                    <div class:list={['pt-ev-mosaico', `pt-ev-mosaico--n${visibles.length}`]} role="group" aria-label={`Fotos y documentos de ${e.title}`}>
-                      {visibles.map((pieza, j) => {
-                        const hayMas = resto > 0 && j === visibles.length - 1;
-                        const esDocumento = !!pieza.etiqueta && !hayMas;
-                        const etiqueta = hayMas ? `+${resto}` : pieza.etiqueta;
-                        return esDocumento ? (
-                          <a
-                            class="pt-ev-tile"
-                            href={pieza.src}
-                            target="_blank"
-                            rel="noopener"
-                            aria-label={pieza.etiqueta === 'Portada' ? `Ver la portada de ${e.title} en tamaño completo` : `Ver el certificado de ${e.title} en tamaño completo`}
-                          >
-                            <img src={imagenOptimizada(pieza.src, 400)} alt={pieza.alt} loading="lazy" decoding="async" />
-                            <span class="pt-ev-tile-tag">{etiqueta}</span>
-                          </a>
-                        ) : (
+                    <div class="pt-ev-slider" data-ev-slider role="region" aria-roledescription="carrusel" aria-label={`Fotos y documentos de ${e.title}`}>
+                      <div class="pt-ev-slider-track" data-ev-slider-track>
+                        {piezas.map((pieza, j) => (
                           <button
-                            class="pt-ev-tile"
+                            class="pt-ev-slide"
                             type="button"
                             data-ev-open={dialogId}
+                            data-ev-slide="true"
                             aria-haspopup="dialog"
-                            aria-label={hayMas ? `Ver todas las fotos y la ficha de ${e.title}` : `Ver fotos y ficha de ${e.title}`}
+                            aria-label={`${pieza.etiqueta || 'Foto'} ${j + 1} de ${piezas.length} de ${e.title}. Abrir todas las fotos y la ficha.`}
                           >
-                            <img src={imagenOptimizada(pieza.src, 400)} alt={pieza.alt} loading="lazy" decoding="async" />
-                            {etiqueta && <span class:list={['pt-ev-tile-tag', { 'pt-ev-tile-tag--mas': hayMas }]}>{etiqueta}</span>}
+                            <img src={imagenOptimizada(pieza.src, 400)} alt={pieza.alt} loading={j === 0 ? 'eager' : 'lazy'} decoding="async" />
+                            {pieza.etiqueta && <span class="pt-ev-slide-tag">{pieza.etiqueta}</span>}
                           </button>
-                        );
-                      })}
+                        ))}
+                      </div>
+                      {piezas.length > 1 && (
+                        <>
+                          <button class="pt-ev-slider-nav pt-ev-slider-prev" type="button" data-ev-slider-prev aria-label={`Imagen anterior de ${e.title}`}><span aria-hidden="true">←</span></button>
+                          <button class="pt-ev-slider-nav pt-ev-slider-next" type="button" data-ev-slider-next aria-label={`Imagen siguiente de ${e.title}`}><span aria-hidden="true">→</span></button>
+                          <div class="pt-ev-slider-dots" role="group" aria-label="Elegir imagen">
+                            {piezas.map((_, j) => (
+                              <button class="pt-ev-slider-dot" type="button" data-ev-slider-dot aria-label={`Ver imagen ${j + 1} de ${piezas.length}`} aria-current={j === 0 ? 'true' : 'false'}></button>
+                            ))}
+                          </div>
+                          <span class="pt-ev-slider-count" data-ev-slider-count aria-live="polite">1 / {piezas.length}</span>
+                        </>
+                      )}
                     </div>
                   )}
                   <div class="pt-ev-info">
@@ -116,10 +116,7 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
         </ol>
 
         {orden.map((e) => {
-          const fotos = fotosDe(e);
-          const foto = fotoPrincipalDe(e);
-          const portada = portadaDe(e);
-          const certificado = certificadoDe(e);
+          const piezas = piezasDe(e);
           const dialogId = `pt-ev-dlg-${e.id}`;
           return (
             <dialog class="pt-ev-dialog" id={dialogId} aria-labelledby={`${dialogId}-title`}>
@@ -132,50 +129,35 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                   <time datetime={isoDe(e)}>{formatEventDate(e.date)}</time>
                 </p>
                 <h2 id={`${dialogId}-title`}>{e.title}</h2>
-                <div class="pt-ev-dialog-grid">
-                  <div class="pt-ev-dialog-media">
-                    {foto ? (
-                      <img src={imagenOptimizada(foto, 800)} width="800" height="800" alt="" loading="lazy" />
-                    ) : (
-                      <div class="pt-ev-dialog-ph" role="img" aria-label={e.categories[0] || e.title}>
-                        <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
-                      </div>
-                    )}
-                    {fotos.length > 1 && (
-                      <div class="pt-ev-dialog-minis" role="group" aria-label="Más fotos del evento">
-                        {fotos.slice(1).map((f) => (
-                          <img src={imagenOptimizada(f, 600)} width="800" height="800" alt="" loading="lazy" decoding="async" />
-                        ))}
-                      </div>
-                    )}
-                    {(portada || certificado) && (
-                      <div class="pt-ev-dialog-assets">
-                        {portada && (
-                          <a class="pt-ev-asset" href={portada} target="_blank" rel="noopener" aria-label={`Ver la portada de ${e.title} en tamaño completo`}>
-                            <img src={imagenOptimizada(portada, 240)} alt="" loading="lazy" decoding="async" />
-                            <span>Portada</span>
-                          </a>
-                        )}
-                        {certificado && (
-                          <a class="pt-ev-asset" href={certificado} target="_blank" rel="noopener" aria-label={`Ver el certificado de ${e.title} en tamaño completo`}>
-                            <img src={imagenOptimizada(certificado, 240)} alt="" loading="lazy" decoding="async" />
-                            <span>Certificado</span>
-                          </a>
-                        )}
-                      </div>
-                    )}
+                {piezas.length > 0 && (
+                  <div class="pt-ev-dialog-gallery" role="group" aria-label={`Fotos y documentos de ${e.title}`}>
+                    {piezas.map((pieza, j) => {
+                      const tipo = pieza.etiqueta === 'Portada' ? 'la portada' : pieza.etiqueta === 'Certificado' ? 'el certificado' : 'una foto';
+                      return (
+                        <a
+                          class="pt-ev-dialog-tile"
+                          href={pieza.src}
+                          target="_blank"
+                          rel="noopener"
+                          aria-label={`Ver ${tipo} de ${e.title} en tamaño completo`}
+                        >
+                          <img src={imagenOptimizada(pieza.src, 480)} alt={pieza.etiqueta || pieza.alt} loading="lazy" decoding="async" />
+                          {pieza.etiqueta && <span class="pt-ev-dialog-tag">{pieza.etiqueta}</span>}
+                        </a>
+                      );
+                    })}
                   </div>
-                  <div>
-                    {e.description && <p class="pt-ev-dialog-lead">{e.description}</p>}
-                    {e.bullets.length > 0 && (
-                      <>
-                        <h3>En detalle</h3>
-                        <ul class="pt-ev-dialog-bullets">
-                          {e.bullets.map((b) => <li>{b}</li>)}
-                        </ul>
-                      </>
-                    )}
-                  </div>
+                )}
+                <div class="pt-ev-dialog-body">
+                  {e.description && <p class="pt-ev-dialog-lead">{e.description}</p>}
+                  {e.bullets.length > 0 && (
+                    <>
+                      <h3>En detalle</h3>
+                      <ul class="pt-ev-dialog-bullets">
+                        {e.bullets.map((b) => <li>{b}</li>)}
+                      </ul>
+                    </>
+                  )}
                 </div>
                 <div class="pt-ev-dialog-foot">
                   <p>¿Te interesa esta propuesta para tu evento?</p>
@@ -210,6 +192,48 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
   (() => {
     const root = document.querySelector<HTMLElement>('[data-pt-eventos]');
     if (!root) return;
+
+    // Slider por evento: carrusel horizontal nativo (swipe en mobile) + flechas, puntos y contador.
+    root.querySelectorAll<HTMLElement>('[data-ev-slider]').forEach((slider) => {
+      const track = slider.querySelector<HTMLElement>('[data-ev-slider-track]');
+      const slides = Array.from(slider.querySelectorAll<HTMLElement>('[data-ev-slide]'));
+      const dots = Array.from(slider.querySelectorAll<HTMLButtonElement>('[data-ev-slider-dot]'));
+      const count = slider.querySelector<HTMLElement>('[data-ev-slider-count]');
+      if (!track || slides.length < 2) return;
+      let actual = 0;
+      const pinta = (n: number) => {
+        actual = n;
+        dots.forEach((dot, j) => dot.setAttribute('aria-current', j === n ? 'true' : 'false'));
+        if (count) count.textContent = `${n + 1} / ${slides.length}`;
+      };
+      const irA = (n: number, suave = true) => {
+        const destino = ((n % slides.length) + slides.length) % slides.length;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const left = track.clientWidth * destino;
+        if (typeof track.scrollTo === 'function') track.scrollTo({ left, behavior: suave && !reduce ? 'smooth' : 'auto' });
+        else track.scrollLeft = left;
+        pinta(destino);
+      };
+      slider.querySelector<HTMLButtonElement>('[data-ev-slider-prev]')?.addEventListener('click', () => irA(actual - 1));
+      slider.querySelector<HTMLButtonElement>('[data-ev-slider-next]')?.addEventListener('click', () => irA(actual + 1));
+      dots.forEach((dot, j) => dot.addEventListener('click', () => irA(j)));
+      let raf = 0;
+      track.addEventListener('scroll', () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          const n = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+          if (n !== actual) pinta(n);
+        });
+      }, { passive: true });
+      slider.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        irA(actual + (e.key === 'ArrowRight' ? 1 : -1));
+      });
+      window.addEventListener('resize', () => { track.scrollLeft = track.clientWidth * actual; });
+      pinta(0);
+    });
+
     root.querySelectorAll<HTMLButtonElement>('[data-ev-open]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const dlg = document.getElementById(btn.dataset.evOpen || '') as HTMLDialogElement | null;
