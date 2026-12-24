@@ -22,7 +22,9 @@ export interface Recurso {
   draft: boolean;
 }
 
-export async function getRecursos(): Promise<Recurso[]> {
+let cache: Promise<Recurso[]> | null = null;
+
+async function loadRecursos(): Promise<Recurso[]> {
   const items: Recurso[] = [];
 
   try {
@@ -35,33 +37,37 @@ export async function getRecursos(): Promise<Recurso[]> {
       .eq('draft', false)
       .order('created', { ascending: false });
 
-    if (!error && data) {
-      for (const row of data) {
-        items.push({
-          id: row.id,
-          slug: row.slug,
-          title: row.title,
-          sourceUrl: row.source_url ?? '',
-          sourceType: row.source_type === 'youtube' ? 'youtube' : row.source_type === 'herramienta' ? 'herramienta' : 'web',
-          sourceTitle: row.source_title ?? '',
-          videoId: row.video_id ?? undefined,
-          description: row.description ?? '',
-          body: row.body_markdown ?? '',
-          categories: Array.isArray(row.categories) ? row.categories : [],
-          topicos: Array.isArray(row.topicos) ? row.topicos : undefined,
-          coverUrl: row.cover_url ?? undefined,
-          createdAt: new Date(row.created),
-          draft: row.draft ?? false,
-        });
-      }
-    } else if (error) {
-      console.warn('No se pudieron cargar los recursos de Supabase:', error.message);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      items.push({
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        sourceUrl: row.source_url ?? '',
+        sourceType: row.source_type === 'youtube' ? 'youtube' : row.source_type === 'herramienta' ? 'herramienta' : 'web',
+        sourceTitle: row.source_title ?? '',
+        videoId: row.video_id ?? undefined,
+        description: row.description ?? '',
+        body: row.body_markdown ?? '',
+        categories: Array.isArray(row.categories) ? row.categories : [],
+        topicos: Array.isArray(row.topicos) ? row.topicos : undefined,
+        coverUrl: row.cover_url ?? undefined,
+        createdAt: new Date(row.created),
+        draft: row.draft ?? false,
+      });
     }
   } catch (e) {
-    console.warn('No se pudieron cargar los recursos de Supabase:', e);
+    const message = (e as Error)?.message ?? String(e);
+    console.warn('No se pudieron cargar los recursos de Supabase:', message);
+    throw new Error(`No se pudieron cargar los recursos de Supabase: ${message}`);
   }
 
   return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
+export function getRecursos(): Promise<Recurso[]> {
+  cache ??= loadRecursos();
+  return cache;
 }
 
 export function formatFecha(date: Date): string {

@@ -29,7 +29,9 @@ export interface BlogPost {
   source: 'local' | 'db';
 }
 
-export async function getBlogPosts(): Promise<BlogPost[]> {
+let cache: Promise<BlogPost[]> | null = null;
+
+async function loadBlogPosts(): Promise<BlogPost[]> {
   const posts: BlogPost[] = [];
 
   // Posts locales (markdown legacy en src/content/blog)
@@ -63,31 +65,35 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
       .eq('site', SITE_CONFIG.siteId)
       .eq('draft', false);
 
-    if (!error && data) {
-      for (const row of data) {
-        posts.push({
-          slug: row.slug,
-          title: row.title,
-          pubDate: /^\d{4}-\d{2}-\d{2}$/.test(row.pub_date) ? new Date(`${row.pub_date}T00:00:00`) : new Date(row.pub_date),
-          author: row.author,
-          categories: normalizeCategories(Array.isArray(row.categories) ? row.categories : []),
-          topicos: Array.isArray(row.topicos) ? row.topicos : undefined,
-          description: row.description ?? '',
-          body: row.body_markdown ?? '',
-          coverUrl: row.cover_url ?? undefined,
-          presentationUrl: row.presentation_url ?? undefined,
-          presentationType: row.presentation_type ?? undefined,
-          source: 'db',
-        });
-      }
-    } else if (error) {
-      console.warn('No se pudieron cargar los posts de Supabase:', error.message);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      posts.push({
+        slug: row.slug,
+        title: row.title,
+        pubDate: /^\d{4}-\d{2}-\d{2}$/.test(row.pub_date) ? new Date(`${row.pub_date}T00:00:00`) : new Date(row.pub_date),
+        author: row.author,
+        categories: normalizeCategories(Array.isArray(row.categories) ? row.categories : []),
+        topicos: Array.isArray(row.topicos) ? row.topicos : undefined,
+        description: row.description ?? '',
+        body: row.body_markdown ?? '',
+        coverUrl: row.cover_url ?? undefined,
+        presentationUrl: row.presentation_url ?? undefined,
+        presentationType: row.presentation_type ?? undefined,
+        source: 'db',
+      });
     }
   } catch (e) {
-    console.warn('No se pudieron cargar los posts de Supabase:', e);
+    const message = (e as Error)?.message ?? String(e);
+    console.warn('No se pudieron cargar los posts de Supabase:', message);
+    throw new Error(`No se pudieron cargar los posts de Supabase: ${message}`);
   }
 
   return posts.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
+}
+
+export function getBlogPosts(): Promise<BlogPost[]> {
+  cache ??= loadBlogPosts();
+  return cache;
 }
 
 export function formatDate(date: Date): string {

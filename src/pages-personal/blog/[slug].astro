@@ -4,6 +4,7 @@ import ShareButtons from "../../components/blog/ShareButtons.astro";
 import PresentationViewer from "../../components/blog/PresentationViewer.astro";
 import ModoBanner from "../../components/shared/ModoBanner.astro";
 import { calculateReadingTime, getBlogPosts, normalizeBaseUrl, type BlogPost } from "../../utils/blog";
+import { imagenOptimizada } from "../../utils/imagen";
 import { SITE_CONFIG } from "../../data/config";
 import { getRelacionadosRecursos, getUltimosRecursos } from "../../utils/relacionados";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
@@ -83,8 +84,10 @@ const bannerUltimos = ultimosRecursos.map((r) => ({
         post.coverUrl && (
           <div class="mb-8 flex justify-center w-full">
             <img
-              src={post.coverUrl}
+              src={imagenOptimizada(post.coverUrl, 800)}
               alt={post.title}
+              fetchpriority="high"
+              decoding="async"
               class="rounded-xl shadow-lg transition-transform duration-500 w-full max-w-[800px] h-auto object-cover hover:scale-105"
             />
           </div>

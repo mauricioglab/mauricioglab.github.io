@@ -373,7 +373,7 @@ export default function DisertacionesAdminPreact() {
   async function uploadImage(file: File, prefix: string): Promise<string> {
     const ext = (file.name.split('.').pop() || 'png').toLowerCase();
     const path = `${prefix}/${slugify(form.title || 'disertacion')}-${Date.now()}.${ext}`;
-    const { data, error } = await db.storage.from('disertaciones-files').upload(path, file, { upsert: true });
+    const { data, error } = await db.storage.from('disertaciones-files').upload(path, file, { upsert: true, cacheControl: 'public, max-age=31536000, immutable' });
     if (error) throw new Error(error.message);
     return db.storage.from('disertaciones-files').getPublicUrl(data.path).data.publicUrl;
   }

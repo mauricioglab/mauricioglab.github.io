@@ -145,7 +145,7 @@ export default function AbmResource({ siteId, resource: res }: { siteId: string;
     for (const file of Array.from(files)) {
       const ext = (file.name.split('.').pop() || 'png').toLowerCase();
       const path = `${siteId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error } = await db.storage.from(bucket).upload(path, file, { upsert: true });
+      const { error } = await db.storage.from(bucket).upload(path, file, { upsert: true, cacheControl: 'public, max-age=31536000, immutable' });
       if (error) { setStatus(`No se pudo subir ${file.name}: ${error.message}`); continue; }
       urls.push(db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
     }
@@ -167,7 +167,7 @@ export default function AbmResource({ siteId, resource: res }: { siteId: string;
     const bucket = field.bucket || 'blog-images';
     const ext = (file.name.split('.').pop() || 'png').toLowerCase();
     const path = `${siteId}/${Date.now()}.${ext}`;
-    const { error } = await db.storage.from(bucket).upload(path, file, { upsert: true });
+    const { error } = await db.storage.from(bucket).upload(path, file, { upsert: true, cacheControl: 'public, max-age=31536000, immutable' });
     if (error) { setStatus(`No se pudo subir la imagen: ${error.message}`); return; }
     setForm({ ...form, [field.name]: db.storage.from(bucket).getPublicUrl(path).data.publicUrl });
   }

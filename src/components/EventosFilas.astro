@@ -3,6 +3,7 @@
 // Cada fila sale de `eventos` (getEventos(), tabla disertaciones): cualquier evento cargado
 // en el admin aparece acá, sea Conferencia, Taller, Moderador u otra categoría.
 import { formatEventDate, isSlide, type Evento } from '../utils/eventos';
+import { imagenOptimizada } from '../utils/imagen';
 
 interface Props { eventos: Evento[] }
 const { eventos } = Astro.props;
@@ -74,7 +75,7 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                             rel="noopener"
                             aria-label={pieza.etiqueta === 'Portada' ? `Ver la portada de ${e.title} en tamaño completo` : `Ver el certificado de ${e.title} en tamaño completo`}
                           >
-                            <img src={pieza.src} alt={pieza.alt} loading="lazy" decoding="async" />
+                            <img src={imagenOptimizada(pieza.src, 400)} alt={pieza.alt} loading="lazy" decoding="async" />
                             <span class="pt-ev-tile-tag">{etiqueta}</span>
                           </a>
                         ) : (
@@ -85,7 +86,7 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                             aria-haspopup="dialog"
                             aria-label={hayMas ? `Ver todas las fotos y la ficha de ${e.title}` : `Ver fotos y ficha de ${e.title}`}
                           >
-                            <img src={pieza.src} alt={pieza.alt} loading="lazy" decoding="async" />
+                            <img src={imagenOptimizada(pieza.src, 400)} alt={pieza.alt} loading="lazy" decoding="async" />
                             {etiqueta && <span class:list={['pt-ev-tile-tag', { 'pt-ev-tile-tag--mas': hayMas }]}>{etiqueta}</span>}
                           </button>
                         );
@@ -134,7 +135,7 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                 <div class="pt-ev-dialog-grid">
                   <div class="pt-ev-dialog-media">
                     {foto ? (
-                      <img src={foto} width="800" height="800" alt="" loading="lazy" />
+                      <img src={imagenOptimizada(foto, 800)} width="800" height="800" alt="" loading="lazy" />
                     ) : (
                       <div class="pt-ev-dialog-ph" role="img" aria-label={e.categories[0] || e.title}>
                         <span aria-hidden="true">{e.categories[0] || 'Evento'}</span>
@@ -143,7 +144,7 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                     {fotos.length > 1 && (
                       <div class="pt-ev-dialog-minis" role="group" aria-label="Más fotos del evento">
                         {fotos.slice(1).map((f) => (
-                          <img src={f} width="800" height="800" alt="" loading="lazy" decoding="async" />
+                          <img src={imagenOptimizada(f, 600)} width="800" height="800" alt="" loading="lazy" decoding="async" />
                         ))}
                       </div>
                     )}
@@ -151,13 +152,13 @@ const isoDe = (e: Evento) => (e.date ? e.date.toISOString().slice(0, 10) : undef
                       <div class="pt-ev-dialog-assets">
                         {portada && (
                           <a class="pt-ev-asset" href={portada} target="_blank" rel="noopener" aria-label={`Ver la portada de ${e.title} en tamaño completo`}>
-                            <img src={portada} alt="" loading="lazy" decoding="async" />
+                            <img src={imagenOptimizada(portada, 240)} alt="" loading="lazy" decoding="async" />
                             <span>Portada</span>
                           </a>
                         )}
                         {certificado && (
                           <a class="pt-ev-asset" href={certificado} target="_blank" rel="noopener" aria-label={`Ver el certificado de ${e.title} en tamaño completo`}>
-                            <img src={certificado} alt="" loading="lazy" decoding="async" />
+                            <img src={imagenOptimizada(certificado, 240)} alt="" loading="lazy" decoding="async" />
                             <span>Certificado</span>
                           </a>
                         )}

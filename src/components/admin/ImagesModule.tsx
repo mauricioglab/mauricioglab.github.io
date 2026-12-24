@@ -35,7 +35,7 @@ const extOf = (f: File) => (f.name.split('.').pop() || 'png').toLowerCase().repl
 const publicUrl = (bucket: string, path: string) => db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 
 async function uploadFile(bucket: string, path: string, file: File): Promise<string> {
-  const { error } = await db.storage.from(bucket).upload(path, file, { upsert: true });
+  const { error } = await db.storage.from(bucket).upload(path, file, { upsert: true, cacheControl: 'public, max-age=31536000, immutable' });
   if (error) throw new Error(error.message);
   return publicUrl(bucket, path);
 }

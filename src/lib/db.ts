@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SITE_ID } from '../data/site-id';
 import { sessionExpired, clearSessionStart } from './session';
+import { fetchWithRetry } from './fetch-retry';
 
 const supabaseUrl = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined) || 'https://api.faseuno.com.ar';
 // Clave `anon`: es pública por diseño. La seguridad real está en las políticas RLS de la base.
@@ -13,6 +14,8 @@ const inBrowser = typeof window !== 'undefined';
 
 export const db = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { persistSession: inBrowser, autoRefreshToken: inBrowser, detectSessionInUrl: false },
+  // En el build (Node) cada consulta tiene timeout y un reintento. En el navegador queda el fetch normal.
+  ...(inBrowser ? {} : { global: { fetch: fetchWithRetry as unknown as typeof fetch } }),
 });
 
 

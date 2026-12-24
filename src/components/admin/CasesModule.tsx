@@ -418,7 +418,7 @@ export default function CasesModule() {
   async function upload(file: File): Promise<string | null> {
     const ext = (file.name.split('.').pop() || 'png').toLowerCase();
     const path = `${SITE_ID}/casos/${slugify(data.project_slug || 'caso')}-${Date.now()}.${ext}`;
-    const { error } = await db.storage.from('blog-images').upload(path, file, { upsert: true });
+    const { error } = await db.storage.from('blog-images').upload(path, file, { upsert: true, cacheControl: 'public, max-age=31536000, immutable' });
     if (error) { status.value = `No se pudo subir la imagen: ${error.message}`; return null; }
     return db.storage.from('blog-images').getPublicUrl(path).data.publicUrl;
   }

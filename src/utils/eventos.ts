@@ -1,6 +1,6 @@
 // Eventos (tabla `disertaciones`, nombre visible «Eventos»): charlas, talleres, hackatones, premios.
 // Las fotos de cada evento se suben UNA vez y alimentan también Sobre mí (mosaico y trayectoria) y la foto del Inicio.
-// Si la base no responde, el build no falla: devuelve listas vacías y avisa en el log.
+// Si la base no responde después de los reintentos, el build falla: no se publica un sitio sin eventos.
 import { db } from '../lib/db';
 import { SITE_ID, SITE_AUTHOR } from '../data/site-id';
 
@@ -57,8 +57,9 @@ export function getEventos(): Promise<Evento[]> {
       }));
       return items.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
     } catch (e) {
-      console.warn('No se pudieron cargar los eventos:', (e as Error).message ?? e);
-      return [];
+      const message = (e as Error)?.message ?? String(e);
+      console.warn('No se pudieron cargar los eventos:', message);
+      throw new Error(`No se pudieron cargar los eventos: ${message}`);
     }
   })();
   return cache;
